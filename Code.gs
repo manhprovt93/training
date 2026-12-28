@@ -28,9 +28,6 @@ const PROP_CACHE_VER = 'TRAINING_APP_CACHE_VER';
 // Change token for instant refresh
 const PROP_CHANGE_TOKEN = 'TRAINING_APP_CHANGE_TOKEN';
 
-// max centers per query (UI chọn tối đa 15)
-const MAX_CENTERS_PER_QUERY = 15;
-
 /** =========================
  *  API (chỉ Cloudflare Worker gọi)
  *  Script Properties cần có: API_SECRET
@@ -79,6 +76,38 @@ function _json_(obj){
 // CacheService giới hạn 100KB/khóa: dữ liệu lớn thì bỏ qua cache, không báo lỗi
 function _cachePut_(key, obj){
   try{ CacheService.getScriptCache().put(key, JSON.stringify(obj), CACHE_TTL_SEC); }catch(e){}
+}
+
+/** =========================
+ *  CACHE DỮ LIỆU LỚN (nén + chia nhỏ, vì mỗi khóa tối đa 100KB)
+ *  ========================= */
+const CHUNK_SIZE = 90000;
+
+function _cachePutBig_(key, obj){
+  try{
+    const blob = Utilities.newBlob(JSON.stringify(obj), 'application/json');
+    const b64 = Utilities.base64Encode(Utilities.gzip(blob).getBytes());
+    const parts = {};
+    let n = 0;
+    for (let i=0; i<b64.length; i+=CHUNK_SIZE) parts[`${key}__${n++}`] = b64.slice(i, i+CHUNK_SIZE);
+    parts[key] = String(n);
+    CacheService.getScriptCache().putAll(parts, CACHE_TTL_SEC);
+  }catch(e){ console.warn(e); }
+}
+
+function _cacheGetBig_(key){
+  try{
+    const cache = CacheService.getScriptCache();
+    const n = Number(cache.get(key) || 0);
+    if (!n) return null;
+    const keys = [];
+    for (let i=0; i<n; i++) keys.push(`${key}__${i}`);
+    const got = cache.getAll(keys);
+    if (keys.some(k => !got[k])) return null;
+    const bytes = Utilities.base64Decode(keys.map(k => got[k]).join(''));
+    const blob = Utilities.newBlob(bytes, 'application/x-gzip');
+    return JSON.parse(Utilities.ungzip(blob).getDataAsString('UTF-8'));
+  }catch(e){ return null; }
 }
 
 /** =========================
@@ -455,18 +484,17 @@ function getTableData(payload){
   centers = [...new Set(centers)];
   if (!centers.length) return { ok:false, perm, message:'Không có Trung Tâm' };
 
-  if (centers.length > MAX_CENTERS_PER_QUERY) centers = centers.slice(0, MAX_CENTERS_PER_QUERY);
-
-  const invalid = centers.filter(c => !perm.centers.includes(c));
+  const allowed = new Set(perm.centers);
+  const invalid = centers.filter(c => !allowed.has(c));
+  const wanted = new Set(centers);
   if (invalid.length) return { ok:false, perm, message:`Trung Tâm không hợp lệ: ${invalid.join(', ')}` };
 
   const ver = _getCacheVer();
   const cache = CacheService.getScriptCache();
   const centersSig = _hashKey_(centers.join('|'));
   const cacheKey = `TABLE_DATA__v${ver}__${centersSig}`;
-  const cached = cache.get(cacheKey);
-  if (cached) {
-    const obj = JSON.parse(cached);
+  const obj = _cacheGetBig_(cacheKey);
+  if (obj) {
     return { ok:true, perm, ...obj, cached:true, ver, token:_getChangeToken_() };
   }
 
@@ -481,7 +509,7 @@ function getTableData(payload){
     const c = String(r[iDCenter]||'').trim();
     const course = String(r[iDCourse]||'').trim();
     if (!c || !course) return;
-    if (!centers.includes(c)) return;
+    if (!wanted.has(c)) return;
     if (!requiredByCenter[c]) requiredByCenter[c]=[];
     requiredByCenter[c].push(course);
   });
@@ -516,7 +544,7 @@ function getTableData(payload){
       joinDateISO: _toISODate(r[iEJoin]),
       empEmail: _normEmail(r[iEEmail]),
     }))
-    .filter(x => centers.includes(x.center) && x.code && x.name);
+    .filter(x => wanted.has(x.center) && x.code && x.name);
 
   const leaveFilter = _getLeaveFilter_();
   if (leaveFilter.set.size){
@@ -543,7 +571,7 @@ function getTableData(payload){
 
   tr.rows.forEach((r, idx0)=>{
     const c = String(r[iTCenter]||'').trim();
-    if (!centers.includes(c)) return;
+    if (!wanted.has(c)) return;
 
     const code = String(r[iTCode]||'').trim();
     const course = String(r[iTCourse]||'').trim();
@@ -657,6 +685,16 @@ function getTableData(payload){
   });
   const overallPct = overallNeed ? Math.round((overallPass/overallNeed)*100) : 0;
 
+  // Bỏ trường rỗng để dữ liệu gửi về nhẹ hơn
+  Object.keys(cellMap).forEach(k=>{
+    const cell = cellMap[k];
+    delete cell.bestDateISO;
+    delete cell.regDateISO;
+    Object.keys(cell).forEach(f=>{
+      if (cell[f] === '' || cell[f] === null || cell[f] === false) delete cell[f];
+    });
+  });
+
   const out = {
     centers,
     employees,
@@ -668,7 +706,7 @@ function getTableData(payload){
     warnMeta: { afterDays: WARN_AFTER_DAYS, courses: WARN_COURSES }
   };
 
-  _cachePut_(cacheKey, out);
+  _cachePutBig_(cacheKey, out);
   return { ok:true, perm, ...out, cached:false, ver, token:_getChangeToken_() };
 }
 

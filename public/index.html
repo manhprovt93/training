@@ -416,20 +416,18 @@
         <div class="ms" id="msCenters">
           <button class="msBtn" id="msBtnCenters" type="button">
             <span id="msBtnText">Chọn Trung Tâm</span>
-            <small id="msBtnMeta">0/15</small>
+            <small id="msBtnMeta">0</small>
           </button>
           <div class="msPanel" id="msPanelCenters">
             <div class="msPanelHead">
-              <div class="hint">Tích chọn tối đa <b>15</b> Trung Tâm</div>
+              <div class="hint">Không tích = hiện tất cả</div>
               <div class="msActions">
-                <button class="msMiniBtn" id="msPickAll" type="button">Chọn 15 đầu</button>
                 <button class="msMiniBtn" id="msClearAll" type="button">Bỏ chọn</button>
               </div>
             </div>
             <div id="msListCenters"></div>
             <div class="msPanelFoot">
-              <div class="count" id="msCount">0/15</div>
-              <button class="msMiniBtn" id="msApply" type="button">Áp dụng</button>
+              <div class="count" id="msCount"></div>
             </div>
           </div>
         </div>
@@ -576,7 +574,7 @@
 
 <script>
   const $ = (s)=>document.querySelector(s);
-  const MAX_PICK = 15;
+  const PAGE_ROWS = 150;
 
   const state = {
     email: '',
@@ -587,7 +585,6 @@
 
     centersAll: [],
     centersPicked: [],
-    centersDraft: [],
 
     filterCourse: '__ALL__',
     filterPass: '__ALL__',
@@ -766,6 +763,7 @@
   async function loadBootstrapOnce(){
     if (!state.email) await ensureEmail();
     loading(true);
+    state.firstTable = gsCall('getTableData', {});
     const res = await gsCall('getBootstrap', state.email);
     loading(false);
 
@@ -786,8 +784,7 @@
       `Ngưỡng: <b>&lt;${state.cfg.KPI_PASS}</b> Chưa đạt • <b>≥${state.cfg.KPI_PASS}</b> Đạt • <b>≥${state.cfg.KPI_GOOD}</b> Tốt • <b>≥${state.cfg.KPI_EXCELLENT}</b> Xuất sắc`;
 
     state.centersAll = (state.perm.centers || []).slice();
-    state.centersPicked = state.centersAll.slice(0, Math.min(MAX_PICK, state.centersAll.length));
-    state.centersDraft = state.centersPicked.slice();
+    state.centersPicked = [];
 
     buildDashCoursesFromRequired();
     rebuildDashCourseFilter();
@@ -800,110 +797,81 @@
     return true;
   }
 
-  /* Multi-select centers */
+  /* Multi-select centers: tích là lọc ngay, không tích = tất cả */
+  function visibleCenters(){
+    return state.centersPicked.length ? state.centersPicked : state.centersAll;
+  }
+
   function buildCentersMultiSelect(){
     const list = $('#msListCenters');
     list.innerHTML = '';
+    const picked = new Set(state.centersPicked);
 
     state.centersAll.forEach(c=>{
-      const row = document.createElement('div');
+      const row = document.createElement('label');
       row.className = 'msItem';
 
       const cb = document.createElement('input');
       cb.type = 'checkbox';
       cb.value = c;
-      cb.checked = state.centersDraft.includes(c);
+      cb.checked = picked.has(c);
+      cb.onchange = onPickChange;
 
-      const lab = document.createElement('label');
-      lab.textContent = c;
+      const txt = document.createElement('span');
+      txt.textContent = c;
+      txt.style.fontSize = '13px';
 
       row.appendChild(cb);
-      row.appendChild(lab);
-
-      row.onclick = (e)=>{
-        if (e.target.tagName !== 'INPUT') cb.checked = !cb.checked;
-        onDraftChange();
-      };
-      cb.onchange = onDraftChange;
-
+      row.appendChild(txt);
       list.appendChild(row);
     });
-
-    $('#msCount').textContent = `${state.centersDraft.length}/${MAX_PICK}`;
   }
 
-  function onDraftChange(){
-    const checked = [...$('#msListCenters').querySelectorAll('input[type="checkbox"]:checked')].map(x=>x.value);
-
-    if (checked.length > MAX_PICK){
-      toast(`Chỉ chọn tối đa ${MAX_PICK} Trung Tâm.`);
-      const allChecked = [...$('#msListCenters').querySelectorAll('input[type="checkbox"]:checked')];
-      allChecked.slice(MAX_PICK).forEach(cb=>cb.checked=false);
-    }
-
-    state.centersDraft = [...$('#msListCenters').querySelectorAll('input[type="checkbox"]:checked')].map(x=>x.value);
-    $('#msCount').textContent = `${state.centersDraft.length}/${MAX_PICK}`;
-    updateCentersBtn(true);
+  function onPickChange(){
+    state.centersPicked = [...$('#msListCenters').querySelectorAll('input:checked')].map(x=>x.value);
+    applyCenters();
   }
 
-  function updateCentersBtn(isDraft=false){
-    const arr = isDraft ? state.centersDraft : state.centersPicked;
-    $('#msBtnMeta').textContent = `${arr.length}/${MAX_PICK}`;
+  function applyCenters(){
+    updateCentersBtn();
+    if (!state.tableData) return;
+    rebuildCourseFilter();
+    renderTable();
+    renderOverallKPI();
+  }
+
+  function updateCentersBtn(){
+    const arr = state.centersPicked;
+    const n = arr.length || state.centersAll.length;
+    $('#msBtnMeta').textContent = `${n}/${state.centersAll.length}`;
+    $('#msCount').textContent = arr.length ? `Đang chọn ${arr.length}` : 'Đang hiện tất cả';
 
     if (!arr.length){
-      $('#msBtnText').textContent = 'Chọn Trung Tâm';
+      $('#msBtnText').textContent = 'Tất cả Trung Tâm';
       return;
     }
-    const show = arr.slice(0,2).join(', ');
     const more = arr.length > 2 ? ` +${arr.length-2}` : '';
-    $('#msBtnText').textContent = `${show}${more}`;
+    $('#msBtnText').textContent = `${arr.slice(0,2).join(', ')}${more}`;
   }
 
-  function openCentersPanel(){
-    state.centersDraft = state.centersPicked.slice();
-    buildCentersMultiSelect();
-    updateCentersBtn(true);
-    $('#msPanelCenters').style.display = 'block';
-  }
   function closeCentersPanel(){ $('#msPanelCenters').style.display = 'none'; }
 
   $('#msBtnCenters').addEventListener('click', ()=>{
     const p = $('#msPanelCenters');
-    const open = p.style.display === 'block';
-    if (open) closeCentersPanel(); else openCentersPanel();
+    p.style.display = p.style.display === 'block' ? 'none' : 'block';
   });
   document.addEventListener('click', (e)=>{
-    const wrap = $('#msCenters');
-    if (!wrap.contains(e.target)) closeCentersPanel();
+    if (!$('#msCenters').contains(e.target)) closeCentersPanel();
   });
   $('#msClearAll').addEventListener('click', ()=>{
-    state.centersDraft = [];
+    state.centersPicked = [];
     buildCentersMultiSelect();
-    updateCentersBtn(true);
-  });
-  $('#msPickAll').addEventListener('click', ()=>{
-    state.centersDraft = state.centersAll.slice(0, Math.min(MAX_PICK, state.centersAll.length));
-    buildCentersMultiSelect();
-    updateCentersBtn(true);
-  });
-  $('#msApply').addEventListener('click', async ()=>{
-    if (!state.centersDraft.length){
-      toast('Vui lòng chọn ít nhất 1 Trung Tâm.');
-      return;
-    }
-    state.centersPicked = state.centersDraft.slice(0, MAX_PICK);
-    updateCentersBtn(false);
-    closeCentersPanel();
-    state.sort = { key:'center', dir:'asc' };
-    await loadTableData();
+    applyCenters();
   });
 
-  async function loadTableData(){
-    if (!state.perm) return;
-    if (!state.centersPicked.length) return renderEmpty('Chưa chọn Trung Tâm.');
-
+  async function loadTableData(pending){
     loading(true);
-    const res = await gsCall('getTableData', { email: state.email, centers: state.centersPicked });
+    const res = await (pending || gsCall('getTableData', {}));
     loading(false);
 
     if (!res.ok){
@@ -915,22 +883,31 @@
     state.tableData = res;
     state.token = res.token || state.token || '0';
 
+    if (!state.perm) return;
     rebuildCourseFilter();
 
-    renderTable();
+    renderTable(true);
     renderOverallKPI();
   }
 
   function renderEmpty(msg){
+    state.rows = [];
     $('#thead').innerHTML = '<tr><th class="freeze0 w0">Trạng thái</th></tr>';
     $('#tbody').innerHTML = `<tr><td class="freeze0 w0">${msg || 'Không có dữ liệu'}</td></tr>`;
     $('#kpiOverall').innerHTML = '<b>0%</b> — Chưa đạt';
   }
 
+  function pickedCourses(){
+    const req = (state.tableData && state.tableData.requiredByCenter) || {};
+    const set = new Set();
+    visibleCenters().forEach(c=> (req[c] || []).forEach(k=> set.add(k)));
+    return [...set];
+  }
+
   function rebuildCourseFilter(){
     const sel = $('#courseFilter');
     const cur = state.filterCourse || '__ALL__';
-    const courses = (state.tableData && state.tableData.requiredCourses) ? state.tableData.requiredCourses.slice() : [];
+    const courses = pickedCourses();
 
     sel.innerHTML = '';
     const op0 = document.createElement('option');
@@ -976,8 +953,16 @@
   }
 
   function renderOverallKPI(){
-    const o = state.tableData.overall || { pct:0, label:'Chưa đạt' };
-    $('#kpiOverall').innerHTML = `<b>${o.pct || 0}%</b> — ${o.label || ''}`;
+    const picked = new Set(visibleCenters());
+    let pass = 0, need = 0;
+    ((state.tableData && state.tableData.employees) || []).forEach(e=>{
+      if (!picked.has(e.center)) return;
+      const ev = getEval(e.center, e.code);
+      pass += ev.passCount;
+      need += ev.totalCount;
+    });
+    const pct = need ? Math.round((pass/need)*100) : 0;
+    $('#kpiOverall').innerHTML = `<b>${pct}%</b> — ${kpiLabel(pct)}`;
   }
 
   function evalPillHTML(e){
@@ -1089,24 +1074,31 @@
     $('#thead').appendChild(tr);
   }
 
-  function renderTable(){
+  function renderTable(keepPosition){
     const res = state.tableData;
     if (!res) return renderEmpty('Không có dữ liệu');
 
-    const requiredCoursesAll = res.requiredCourses || [];
+    const requiredCoursesAll = pickedCourses();
     const requiredCourses = getCourseColumnsToShow(requiredCoursesAll);
     buildHeader(requiredCourses);
 
     const tb = $('#tbody');
+    const wrap = $('.tableWrap');
+    const top = keepPosition ? wrap.scrollTop : 0;
+    const left = wrap.scrollLeft;
+    const count = keepPosition ? Math.max(PAGE_ROWS, state.shown || 0) : PAGE_ROWS;
     tb.innerHTML='';
 
-    let employees = (res.employees || []).filter(applyRowFilters);
+    const picked = new Set(visibleCenters());
+    let employees = (res.employees || []).filter(e=> picked.has(e.center) && applyRowFilters(e));
     employees = getSortedEmployees(employees);
 
-    const titleCenter = `${state.centersPicked.length} Trung Tâm`;
+    const titleCenter = `${visibleCenters().length} Trung Tâm`;
     $('#tableTitle').textContent = `Danh sách nhân sự — ${titleCenter} (${employees.length})`;
 
-    employees.forEach(emp=>{
+    state.rows = employees;
+    state.shown = 0;
+    state.rowBuilder = (emp)=>{
       const tr = document.createElement('tr');
       if (emp.warn) tr.classList.add('warnRow');
 
@@ -1185,9 +1177,25 @@
         tr.appendChild(td);
       });
 
-      tb.appendChild(tr);
-    });
+      return tr;
+    };
+    appendRows(count);
+    wrap.scrollTop = top;
+    wrap.scrollLeft = left;
   }
+
+  function appendRows(n){
+    if (!state.rows || state.shown >= state.rows.length) return;
+    const frag = document.createDocumentFragment();
+    state.rows.slice(state.shown, state.shown + n).forEach(emp=> frag.appendChild(state.rowBuilder(emp)));
+    state.shown = Math.min(state.rows.length, state.shown + n);
+    $('#tbody').appendChild(frag);
+  }
+
+  $('.tableWrap').addEventListener('scroll', (e)=>{
+    const w = e.currentTarget;
+    if (w.scrollTop + w.clientHeight > w.scrollHeight - 600) appendRows(PAGE_ROWS);
+  });
 
   async function showLatest(cell){
     if (!cell.rowIndex) return toast('Chưa có lần tham gia.');
@@ -1397,7 +1405,7 @@
   }
 
   /* EVENTS */
-  $('#reloadBtn').addEventListener('click', loadTableData);
+  $('#reloadBtn').addEventListener('click', ()=>loadTableData());
   $('#courseFilter').addEventListener('change', ()=>{ state.filterCourse = $('#courseFilter').value; renderTable(); });
   $('#passFilter').addEventListener('change', ()=>{ state.filterPass = $('#passFilter').value; renderTable(); });
 
@@ -1429,7 +1437,7 @@
   (async function init(){
     const ok = await loadBootstrapOnce();
     if (ok){
-      await loadTableData();
+      await loadTableData(state.firstTable);
       await startTokenWatcher();
     }
   })();
