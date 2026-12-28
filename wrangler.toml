@@ -1,0 +1,17 @@
+name = "training"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api", "/config"]
+
+[vars]
+GOOGLE_CLIENT_ID = "123869724898-8lfftmlqrb8sv52a8aca0ufkldim1rga.apps.googleusercontent.com"
+APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyR7AK7fp_kjy9-PX9nWn15_ndX0TRnD4A3XujdB01b9F1depcR3sOwdPzVWgTTG8YK/exec"
+# Để "" nếu có người dùng email ngoài công ty
+ALLOWED_DOMAIN = "funnykids.com.vn"
+
+# Bí mật, KHÔNG ghi ở đây: npx wrangler secret put API_SECRET

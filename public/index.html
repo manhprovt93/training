@@ -1,0 +1,1438 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Training record - MDC</title>
+  <link rel="icon" type="image/png" href="https://i.ibb.co/Kx5kgKwq/logo-nho.png">
+  <link rel="apple-touch-icon" href="https://i.ibb.co/Kx5kgKwq/logo-nho.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <script src="https://accounts.google.com/gsi/client" async></script>
+
+  <style>
+    :root{
+      --bg:#f6f8fc;
+      --card:#ffffff;
+      --text:#0f172a;
+      --muted:#64748b;
+      --line:#e7ecf5;
+      --primary:#2563eb;
+      --primary2:#1d4ed8;
+      --ok:#16a34a;
+      --bad:#ef4444;
+      --warn:#f59e0b;
+      --shadow: 0 14px 40px rgba(2,6,23,.08);
+      --radius:18px;
+
+      --freezeW0: 170px; /* Trung Tâm */
+      --freezeW1: 110px; /* MCC */
+      --freezeW2: 220px; /* Name */
+      --freezeW3: 120px; /* Gender */
+      --freezeW4: 180px; /* Position */
+      --freezeW5: 130px; /* Join */
+      --freezeW6: 210px; /* Eval */
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:"Lexend",system-ui,-apple-system,Segoe UI,Roboto,Arial;
+      color:var(--text);
+      background:
+        radial-gradient(1200px 600px at 12% 0%, #e8f0ff 0%, rgba(232,240,255,0) 55%),
+        radial-gradient(1000px 500px at 92% 10%, #eafbf2 0%, rgba(234,251,242,0) 60%),
+        var(--bg);
+    }
+    .wrap{width:95%; margin:26px auto; padding:0 0 48px;}
+    .topbar{
+      display:flex;gap:14px;align-items:center;justify-content:space-between;
+      padding:14px 16px;border:1px solid var(--line);background:rgba(255,255,255,.72);
+      backdrop-filter: blur(12px);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      position:sticky; top:14px; z-index: 50;
+    }
+    .brand{display:flex;gap:12px;align-items:center;}
+    .logoH{ width:300px; height:auto; display:block; object-fit:contain; }
+    .title{font-weight:600;letter-spacing:.2px}
+    .right{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end;}
+    .pill{
+      display:inline-flex;gap:8px;align-items:center;
+      padding:8px 10px;border:1px solid var(--line);background:var(--card);
+      border-radius:999px;color:var(--muted);font-size:12px;
+    }
+
+    select{
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:10px 12px;
+      font-family:inherit;
+      background:var(--card);
+      outline:none;
+      min-width: 210px;
+    }
+
+    .btn{
+      border:none;border-radius:14px;padding:10px 12px;font-family:inherit;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary2) 100%);
+      color:white;cursor:pointer;
+      box-shadow: 0 14px 26px rgba(37,99,235,.18);
+    }
+    .btn:active{transform: translateY(1px)}
+    .btnGhost{
+      border:1px solid var(--line);
+      background:var(--card);
+      color:var(--text);
+      border-radius:14px;
+      padding:10px 12px;
+      cursor:pointer;
+      font-family:inherit;
+    }
+
+    .grid{margin-top:14px; display:grid; grid-template-columns: 1fr; gap:14px;}
+    .card{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .cardHead{
+      padding:14px 16px;
+      display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+      border-bottom:1px solid var(--line);
+      background: linear-gradient(180deg, rgba(37,99,235,.06) 0%, rgba(255,255,255,0) 100%);
+    }
+    .cardHead h3{margin:0;font-size:14px}
+    .kpi{display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:flex-end;}
+    .kpiBox{
+      padding:8px 10px;border-radius:14px;border:1px solid var(--line);background:var(--card);
+      font-size:12px;color:var(--muted);
+      white-space:nowrap;
+    }
+    .kpiBox b{color:var(--text)}
+
+    .tableWrap{
+      overflow:auto;
+      max-height: calc(100vh - 305px);
+      position:relative;
+    }
+    table{width:max-content; min-width:100%; border-collapse:separate; border-spacing:0;}
+
+    /* ✅ FIX sticky header không bị đè */
+    thead{ position: relative; z-index: 10; }
+    thead th{
+      position:sticky; top:0;
+      background:#ffffff;
+      backdrop-filter:none;
+      z-index:10;
+      font-size:12px;color:var(--muted);
+      text-align:left;
+      padding:11px 12px;
+      border-bottom:1px solid var(--line);
+      white-space:nowrap;
+      user-select:none;
+      box-shadow: 0 1px 0 rgba(231,236,245,1);
+    }
+    thead th.sortable{ cursor:pointer; }
+    thead th.sortable:hover{ background:#f6f9ff; }
+    thead th.sorted{
+      color: var(--text);
+      box-shadow: inset 0 -2px 0 rgba(37,99,235,.65);
+    }
+    .sortIcon{ display:inline-block; margin-left:8px; font-size:11px; opacity:.85; }
+
+    tbody td{
+      padding:10px 12px;
+      border-bottom:1px solid var(--line);
+      font-size:13px;
+      vertical-align:middle;
+      white-space:nowrap;
+      background: var(--card);
+      position:relative;
+      z-index:1;
+    }
+    tbody tr:hover td{background:#f8fbff}
+    tr.warnRow td{ background: rgba(245,158,11,.10); }
+    tr.warnRow:hover td{ background: rgba(245,158,11,.14); }
+
+    /* Freeze columns */
+    .freeze0{ position:sticky; left:0; z-index:4; background:#fff; }
+    .freeze1{ position:sticky; left:var(--freezeW0); z-index:4; background:#fff; }
+    .freeze2{ position:sticky; left:calc(var(--freezeW0) + var(--freezeW1)); z-index:4; background:#fff; }
+    .freeze3{ position:sticky; left:calc(var(--freezeW0) + var(--freezeW1) + var(--freezeW2)); z-index:4; background:#fff; }
+    .freeze4{ position:sticky; left:calc(var(--freezeW0) + var(--freezeW1) + var(--freezeW2) + var(--freezeW3)); z-index:4; background:#fff; }
+    .freeze5{ position:sticky; left:calc(var(--freezeW0) + var(--freezeW1) + var(--freezeW2) + var(--freezeW3) + var(--freezeW4)); z-index:4; background:#fff; }
+    .freeze6{ position:sticky; left:calc(var(--freezeW0) + var(--freezeW1) + var(--freezeW2) + var(--freezeW3) + var(--freezeW4) + var(--freezeW5)); z-index:4; background:#fff; }
+
+    /* ✅ Header + freeze giao nhau cao nhất */
+    thead th.freeze0,
+    thead th.freeze1,
+    thead th.freeze2,
+    thead th.freeze3,
+    thead th.freeze4,
+    thead th.freeze5,
+    thead th.freeze6{
+      z-index: 20;
+      background:#fff;
+    }
+
+    .w0{ width:var(--freezeW0); min-width:var(--freezeW0); max-width:var(--freezeW0); }
+    .w1{ width:var(--freezeW1); min-width:var(--freezeW1); max-width:var(--freezeW1); }
+    .w2{ width:var(--freezeW2); min-width:var(--freezeW2); max-width:var(--freezeW2); }
+    .w3{ width:var(--freezeW3); min-width:var(--freezeW3); max-width:var(--freezeW3); }
+    .w4{ width:var(--freezeW4); min-width:var(--freezeW4); max-width:var(--freezeW4); }
+    .w5{ width:var(--freezeW5); min-width:var(--freezeW5); max-width:var(--freezeW5); }
+    .w6{ width:var(--freezeW6); min-width:var(--freezeW6); max-width:var(--freezeW6); }
+
+    .nameCell{font-weight:600; cursor:pointer;}
+    .score{
+      display:inline-flex; align-items:center; justify-content:center;
+      min-width: 46px; padding:6px 10px;
+      border-radius:999px; border:1px solid var(--line);
+      user-select:none;
+      font-weight:600; font-size:12px;
+      cursor: default;
+    }
+    .score.ok{color:var(--ok); border-color: rgba(22,163,74,.25); background: rgba(22,163,74,.06)}
+    .score.bad{color:var(--bad); border-color: rgba(239,68,68,.25); background: rgba(239,68,68,.06)}
+    .score.empty{color:var(--muted); background:#fbfdff}
+
+    .regMark{
+      display:inline-flex; align-items:center; justify-content:center;
+      width:24px;height:24px;border-radius:10px;
+      background: rgba(245,158,11,.12);
+      color: var(--warn);
+      border: 1px solid rgba(245,158,11,.25);
+      font-weight:800;
+      cursor:pointer;
+    }
+
+    .evalPill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:7px 10px; border-radius:999px;
+      border:1px solid var(--line);
+      font-size:12px; font-weight:700;
+      background:#fbfdff;
+    }
+    .evalPill.excellent{ color: #7c2d12; border-color: rgba(124,45,18,.22); background: rgba(124,45,18,.06) }
+    .evalPill.good{ color: var(--ok); border-color: rgba(22,163,74,.25); background: rgba(22,163,74,.06) }
+    .evalPill.pass{ color: #0f172a; border-color: rgba(15,23,42,.12); background: rgba(15,23,42,.04) }
+    .evalPill.bad{ color: var(--bad); border-color: rgba(239,68,68,.25); background: rgba(239,68,68,.06) }
+
+    .mask{
+      position:fixed; inset:0; background: rgba(2,6,23,.46);
+      display:none; align-items:center; justify-content:center;
+      padding:18px; z-index: 100;
+    }
+    .modal{
+      width:min(860px, 100%);
+      background:var(--card);
+      border-radius:20px;
+      border:1px solid var(--line);
+      box-shadow: 0 34px 80px rgba(2,6,23,.28);
+      overflow:hidden;
+      max-height: calc(100vh - 40px);
+      display:flex;
+      flex-direction:column;
+    }
+    .modalHead{
+      padding:14px 16px;
+      display:flex; align-items:center; justify-content:space-between;
+      border-bottom:1px solid var(--line);
+      background: linear-gradient(180deg, rgba(37,99,235,.06) 0%, rgba(255,255,255,0) 100%);
+    }
+    .modalHead h4{margin:0;font-size:14px}
+    .modalBody{padding:14px 16px; display:grid; gap:10px; overflow:auto;}
+    .modalFoot{
+      padding:14px 16px;
+      display:flex; gap:10px; justify-content:flex-end;
+      border-top:1px solid var(--line);
+    }
+    .small{font-size:12px;color:var(--muted)}
+    .inp{
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:10px 12px;
+      font-family:inherit;
+      outline:none;
+      width:100%;
+    }
+    .toast{
+      position:fixed; right:18px; bottom:18px;
+      background: rgba(15,23,42,.92);
+      color:white;
+      padding:10px 12px;
+      border-radius:14px;
+      font-size:13px;
+      box-shadow: 0 20px 50px rgba(2,6,23,.35);
+      display:none;
+      max-width: min(620px, calc(100vw - 36px));
+      z-index: 200;
+      white-space:pre-wrap;
+    }
+
+    .barWrap{height:3px; overflow:hidden; border-radius:999px; background: rgba(37,99,235,.10); display:none; margin-top:10px}
+    .loadingLine{
+      height:3px; border-radius:999px;
+      background: linear-gradient(90deg, rgba(37,99,235,.0) 0%, rgba(37,99,235,.9) 50%, rgba(37,99,235,.0) 100%);
+      animation: move 1.15s infinite linear;
+      opacity:.9;
+    }
+    @keyframes move{
+      from{ transform: translateX(-40%); }
+      to{ transform: translateX(40%); }
+    }
+
+    /* Multi-select centers */
+    .ms{ position:relative; min-width: 320px; max-width: 420px; }
+    .msBtn{
+      width:100%;
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:10px 12px;
+      background:var(--card);
+      font-family:inherit;
+      text-align:left;
+      cursor:pointer;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .msBtn span{ color:var(--text); font-size:13px; }
+    .msBtn small{ color:var(--muted); }
+    .msPanel{
+      position:absolute;
+      right:0;
+      top: calc(100% + 8px);
+      width: min(420px, 92vw);
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:14px;
+      box-shadow: var(--shadow);
+      padding:10px;
+      z-index: 80;
+      display:none;
+      max-height: 360px;
+      overflow:auto;
+    }
+    .msPanelHead{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      padding:6px 4px 10px;
+      border-bottom:1px solid var(--line);
+      margin-bottom:10px;
+    }
+    .msPanelHead .hint{ font-size:12px; color:var(--muted); }
+    .msActions{ display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+    .msMiniBtn{
+      border:1px solid var(--line);
+      background:#fff;
+      border-radius:12px;
+      padding:7px 10px;
+      cursor:pointer;
+      font-family:inherit;
+      font-size:12px;
+    }
+    .msItem{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:8px 6px;
+      border-radius:12px;
+      cursor:pointer;
+    }
+    .msItem:hover{ background:#f6f9ff; }
+    .msItem input{ width:16px; height:16px; }
+    .msItem label{ cursor:pointer; font-size:13px; }
+    .msPanelFoot{
+      border-top:1px solid var(--line);
+      padding-top:10px;
+      margin-top:10px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .msPanelFoot .count{ font-size:12px; color:var(--muted); }
+
+    /* Dashboard table in modal */
+    .dashFilters{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    .dashTableWrap{ overflow:auto; border:1px solid var(--line); border-radius:14px; max-height: 55vh; }
+    .dashTable{ width:100%; border-collapse:separate; border-spacing:0; }
+    .dashTable th{
+      position:sticky; top:0;
+      background:#fff;
+      text-align:left;
+      font-size:12px;
+      color:var(--muted);
+      padding:10px 12px;
+      border-bottom:1px solid var(--line);
+      z-index:2;
+    }
+    .dashTable td{
+      padding:10px 12px;
+      border-bottom:1px solid var(--line);
+      font-size:13px;
+      background:#fff;
+      white-space:nowrap;
+    }
+    .dashRow:hover td{ background:#f8fbff; }
+    .pillPct{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:6px 10px; border-radius:999px;
+      border:1px solid var(--line);
+      font-size:12px; font-weight:700;
+      background:#fbfdff;
+    }
+    .pillPct.excellent{ color:#7c2d12; border-color: rgba(124,45,18,.22); background: rgba(124,45,18,.06) }
+    .pillPct.good{ color: var(--ok); border-color: rgba(22,163,74,.25); background: rgba(22,163,74,.06) }
+    .pillPct.pass{ color: #0f172a; border-color: rgba(15,23,42,.12); background: rgba(15,23,42,.04) }
+    .pillPct.bad{ color: var(--bad); border-color: rgba(239,68,68,.25); background: rgba(239,68,68,.06) }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <img class="logoH" src="https://i.ibb.co/NR42QNy/01.png" alt="MDC Logo" />
+        <div><div class="title">Training record - MDC</div></div>
+      </div>
+
+      <div class="right">
+        <span class="pill" id="pillEmail">Email: …</span>
+        <span class="pill" id="pillRole">Quyền: …</span>
+
+        <button class="btnGhost" id="dashboardBtn" type="button">Dashboard</button>
+
+        <div class="ms" id="msCenters">
+          <button class="msBtn" id="msBtnCenters" type="button">
+            <span id="msBtnText">Chọn Trung Tâm</span>
+            <small id="msBtnMeta">0/15</small>
+          </button>
+          <div class="msPanel" id="msPanelCenters">
+            <div class="msPanelHead">
+              <div class="hint">Tích chọn tối đa <b>15</b> Trung Tâm</div>
+              <div class="msActions">
+                <button class="msMiniBtn" id="msPickAll" type="button">Chọn 15 đầu</button>
+                <button class="msMiniBtn" id="msClearAll" type="button">Bỏ chọn</button>
+              </div>
+            </div>
+            <div id="msListCenters"></div>
+            <div class="msPanelFoot">
+              <div class="count" id="msCount">0/15</div>
+              <button class="msMiniBtn" id="msApply" type="button">Áp dụng</button>
+            </div>
+          </div>
+        </div>
+
+        <select id="courseFilter">
+          <option value="__ALL__">Khóa đào tạo: Tất cả</option>
+        </select>
+
+        <select id="passFilter">
+          <option value="__ALL__">Kết quả: Tất cả</option>
+          <option value="PASS">Kết quả: Đạt</option>
+          <option value="FAIL">Kết quả: Không đạt</option>
+        </select>
+
+        <button class="btn" id="reloadBtn">Tải</button>
+      </div>
+    </div>
+
+    <div class="barWrap" id="barWrap"><div class="loadingLine"></div></div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="cardHead">
+          <div><h3 id="tableTitle">Danh sách nhân sự</h3></div>
+          <div class="kpi">
+            <div class="kpiBox" id="kpiOverall"><b>0%</b> — Chưa đạt</div>
+            <div class="kpiBox" id="kpiMeta">
+              Ngưỡng: <b>&lt;80</b> Chưa đạt • <b>≥80</b> Đạt • <b>≥94</b> Tốt • <b>≥95</b> Xuất sắc
+            </div>
+          </div>
+        </div>
+
+        <div class="tableWrap">
+          <table>
+            <thead id="thead"></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Register Modal -->
+  <div class="mask" id="registerMask">
+    <div class="modal">
+      <div class="modalHead">
+        <h4>Đăng ký đào tạo</h4>
+        <button class="btnGhost" id="closeRegister">Đóng</button>
+      </div>
+      <div class="modalBody">
+        <div id="regEmpInfo" class="small"></div>
+
+        <div class="row2" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div>
+            <div class="small">Khóa đào tạo</div>
+            <select id="regCourse"></select>
+          </div>
+          <div>
+            <div class="small">Ngày đào tạo</div>
+            <select id="regDate"></select>
+          </div>
+        </div>
+
+        <div class="row2" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div>
+            <div class="small">Thời gian</div>
+            <select id="regTime"></select>
+          </div>
+          <div>
+            <div class="small">Links đào tạo</div>
+            <input class="inp" id="regLink" type="text" placeholder="Tự điền theo lịch (có thể chỉnh)" />
+          </div>
+        </div>
+
+        <div class="small">
+          *“Đăng ký”, Công ty gửi email thông báo cho nhân sự (QL trung tâm vẫn thông báo và gửi links cho nhân viên)
+        </div>
+      </div>
+      <div class="modalFoot">
+        <button class="btnGhost" id="cancelRegister">Hủy</button>
+        <button class="btn" id="saveRegister">Đăng ký</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dashboard Modal -->
+  <div class="mask" id="dashMask">
+    <div class="modal">
+      <div class="modalHead">
+        <h4>Dashboard — Tỉ lệ Đạt theo Trung Tâm</h4>
+        <button class="btnGhost" id="closeDash">Đóng</button>
+      </div>
+      <div class="modalBody">
+        <div class="kpi" style="justify-content:flex-start;">
+          <div class="kpiBox" id="dashOverallBox"><b>0%</b> — Chưa đạt</div>
+          <div class="kpiBox small" id="dashOverallMeta">Tổng hệ thống: 0/0</div>
+        </div>
+
+        <div class="dashFilters">
+          <select id="dashCourseFilter">
+            <option value="__ALL__">Khóa đào tạo: Tất cả</option>
+          </select>
+          <select id="dashPassFilter">
+            <option value="__ALL__">Kết quả: Tất cả</option>
+            <option value="PASS">Kết quả: Đạt trở lên</option>
+            <option value="FAIL">Kết quả: Chưa đạt</option>
+          </select>
+        </div>
+
+        <div class="dashTableWrap">
+          <table class="dashTable">
+            <thead>
+              <tr>
+                <th>Trung Tâm</th>
+                <th>Tỉ lệ Đạt</th>
+                <th>Đạt/Tổng NV</th>
+              </tr>
+            </thead>
+            <tbody id="dashTbody"></tbody>
+          </table>
+        </div>
+
+        <div class="small">*Tỉ lệ Đạt = tổng số “khóa phải có” đạt điểm ≥80 / tổng số “khóa phải có”.</div>
+      </div>
+      <div class="modalFoot">
+        <button class="btnGhost" id="refreshDash">Làm mới</button>
+        <button class="btn" id="closeDash2">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Đăng nhập Google -->
+  <div class="mask" id="loginMask" style="z-index:300;">
+    <div class="modal" style="width:min(380px,100%);">
+      <div class="modalHead"><h4>Training record - MDC</h4></div>
+      <div class="modalBody" style="justify-items:center;">
+        <div class="small" id="loginMsg">Đăng nhập bằng email công ty để tiếp tục.</div>
+        <div id="gBtn"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const $ = (s)=>document.querySelector(s);
+  const MAX_PICK = 15;
+
+  const state = {
+    email: '',
+    perm: null,
+    requiredByCenter: {},
+    dayOptions: [],
+    cfg: { SCORE_PASS:80, KPI_PASS:80, KPI_GOOD:94, KPI_EXCELLENT:95 },
+
+    centersAll: [],
+    centersPicked: [],
+    centersDraft: [],
+
+    filterCourse: '__ALL__',
+    filterPass: '__ALL__',
+
+    dashFilterCourse: '__ALL__',
+    dashFilterPass: '__ALL__',
+    dashCourses: [],
+
+    tableData: null,
+    regEmp: null,
+
+    token: '0',
+    tokenTimer: null,
+    loadingNow: false,
+
+    sort: { key: null, dir: 'asc' },
+  };
+
+  function toast(msg){
+    const t = $('#toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    clearTimeout(toast._tm);
+    toast._tm = setTimeout(()=>t.style.display='none', 2800);
+  }
+  function loading(on){
+    state.loadingNow = !!on;
+    $('#barWrap').style.display = on ? 'block' : 'none';
+  }
+  /* ===== Đăng nhập Google + gọi API qua Worker ===== */
+  const TOKEN_KEY = 'mdc_id_token';
+  let idToken = '';
+  let loginWaiters = [];
+  let gsiReady = null;
+
+  function jwtData(t){
+    try{
+      const b = atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'));
+      return JSON.parse(new TextDecoder().decode(Uint8Array.from(b, c=>c.charCodeAt(0))));
+    }catch(e){ return null; }
+  }
+  function validToken(t){
+    const d = t && jwtData(t);
+    return !!d && d.exp * 1000 > Date.now() + 30000;
+  }
+  function readToken(){ try{ return sessionStorage.getItem(TOKEN_KEY) || ''; }catch(e){ return ''; } }
+  function saveToken(t){ try{ sessionStorage.setItem(TOKEN_KEY, t); }catch(e){} }
+
+  function initGsi(){
+    if (!gsiReady) gsiReady = (async ()=>{
+      const cfg = await (await fetch('/config')).json();
+      while (!window.google || !google.accounts) await new Promise(r=>setTimeout(r,100));
+      google.accounts.id.initialize({
+        client_id: cfg.clientId,
+        hd: cfg.domain || undefined,
+        auto_select: true,
+        callback: (res)=>{
+          idToken = res.credential;
+          saveToken(idToken);
+          $('#loginMask').style.display = 'none';
+          loginWaiters.splice(0).forEach(fn=>fn());
+        }
+      });
+      google.accounts.id.renderButton($('#gBtn'), { theme:'outline', size:'large', width:280 });
+    })();
+    return gsiReady;
+  }
+
+  async function ensureToken(){
+    if (validToken(idToken)) return;
+    idToken = readToken();
+    if (validToken(idToken)) return;
+    const wait = new Promise(r=>loginWaiters.push(r));
+    $('#loginMask').style.display = 'flex';
+    await initGsi();
+    google.accounts.id.prompt();
+    await wait;
+  }
+
+  async function gsCall(fn, payload){
+    await ensureToken();
+    let res, data;
+    try{
+      res = await fetch('/api', {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + idToken },
+        body: JSON.stringify({ fn, payload: (payload && typeof payload === 'object') ? payload : {} })
+      });
+      data = await res.json();
+    }catch(e){
+      return { ok:false, message:'Không kết nối được máy chủ.' };
+    }
+    if (res.status === 401){
+      idToken = ''; saveToken('');
+      $('#loginMsg').textContent = data.message || 'Phiên đăng nhập hết hạn.';
+      return gsCall(fn, payload);
+    }
+    return data;
+  }
+
+  function kpiLabel(pct){
+    const p = Number(pct) || 0;
+    if (p >= state.cfg.KPI_EXCELLENT) return 'Xuất sắc';
+    if (p >= state.cfg.KPI_GOOD) return 'Tốt';
+    if (p >= state.cfg.KPI_PASS) return 'Đạt';
+    return 'Chưa đạt';
+  }
+  function kpiClass(pct){
+    const p = Number(pct) || 0;
+    if (p >= state.cfg.KPI_EXCELLENT) return 'excellent';
+    if (p >= state.cfg.KPI_GOOD) return 'good';
+    if (p >= state.cfg.KPI_PASS) return 'pass';
+    return 'bad';
+  }
+  function normStr(v){ return String(v ?? '').trim().toLowerCase(); }
+  function compareValues(a, b, dir){
+    const ea = (a === '' || a === null || typeof a === 'undefined');
+    const eb = (b === '' || b === null || typeof b === 'undefined');
+    if (ea && eb) return 0;
+    if (ea && !eb) return 1;
+    if (!ea && eb) return -1;
+
+    const na = Number(a), nb = Number(b);
+    const aIsNum = !isNaN(na) && String(a).trim() !== '';
+    const bIsNum = !isNaN(nb) && String(b).trim() !== '';
+    let out = 0;
+
+    if (aIsNum && bIsNum){
+      out = na === nb ? 0 : (na < nb ? -1 : 1);
+    } else {
+      const sa = normStr(a), sb = normStr(b);
+      out = sa === sb ? 0 : (sa < sb ? -1 : 1);
+    }
+    return dir === 'asc' ? out : -out;
+  }
+
+  async function ensureEmail(){
+    await ensureToken();
+    state.email = String((jwtData(idToken) || {}).email || '').toLowerCase();
+    $('#pillEmail').textContent = 'Email: ' + (state.email || '—');
+  }
+
+  function buildDashCoursesFromRequired(){
+    const set = new Set();
+    Object.keys(state.requiredByCenter || {}).forEach(c=>{
+      (state.requiredByCenter[c] || []).forEach(k=> set.add(k));
+    });
+    state.dashCourses = [...set].sort((a,b)=> a.localeCompare(b,'vi'));
+  }
+
+  function rebuildDashCourseFilter(){
+    const sel = $('#dashCourseFilter');
+    if (!sel) return;
+    const cur = state.dashFilterCourse || '__ALL__';
+    const courses = state.dashCourses || [];
+
+    sel.innerHTML = '';
+    const op0 = document.createElement('option');
+    op0.value = '__ALL__';
+    op0.textContent = 'Khóa đào tạo: Tất cả';
+    sel.appendChild(op0);
+
+    courses.forEach(c=>{
+      const op = document.createElement('option');
+      op.value = c;
+      op.textContent = 'Khóa đào tạo: ' + c;
+      sel.appendChild(op);
+    });
+
+    if (cur !== '__ALL__' && courses.includes(cur)) sel.value = cur;
+    else sel.value = '__ALL__';
+
+    state.dashFilterCourse = sel.value;
+  }
+
+  async function loadBootstrapOnce(){
+    if (!state.email) await ensureEmail();
+    loading(true);
+    const res = await gsCall('getBootstrap', state.email);
+    loading(false);
+
+    if (!res.ok){
+      $('#pillRole').textContent = 'Quyền: Không truy cập';
+      renderEmpty('Không có quyền hoặc email chưa được phân quyền.');
+      if (res.message) toast(res.message);
+      return false;
+    }
+
+    state.perm = res.perm;
+    state.requiredByCenter = res.requiredByCenter || {};
+    state.dayOptions = res.dayOptions || [];
+    state.cfg = res.cfg || state.cfg;
+
+    $('#pillRole').textContent = 'Quyền: Xem + Đăng ký đào tạo';
+    $('#kpiMeta').innerHTML =
+      `Ngưỡng: <b>&lt;${state.cfg.KPI_PASS}</b> Chưa đạt • <b>≥${state.cfg.KPI_PASS}</b> Đạt • <b>≥${state.cfg.KPI_GOOD}</b> Tốt • <b>≥${state.cfg.KPI_EXCELLENT}</b> Xuất sắc`;
+
+    state.centersAll = (state.perm.centers || []).slice();
+    state.centersPicked = state.centersAll.slice(0, Math.min(MAX_PICK, state.centersAll.length));
+    state.centersDraft = state.centersPicked.slice();
+
+    buildDashCoursesFromRequired();
+    rebuildDashCourseFilter();
+    $('#dashPassFilter').value = state.dashFilterPass;
+
+    buildCentersMultiSelect();
+    updateCentersBtn();
+
+    state.sort = { key: 'center', dir: 'asc' };
+    return true;
+  }
+
+  /* Multi-select centers */
+  function buildCentersMultiSelect(){
+    const list = $('#msListCenters');
+    list.innerHTML = '';
+
+    state.centersAll.forEach(c=>{
+      const row = document.createElement('div');
+      row.className = 'msItem';
+
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.value = c;
+      cb.checked = state.centersDraft.includes(c);
+
+      const lab = document.createElement('label');
+      lab.textContent = c;
+
+      row.appendChild(cb);
+      row.appendChild(lab);
+
+      row.onclick = (e)=>{
+        if (e.target.tagName !== 'INPUT') cb.checked = !cb.checked;
+        onDraftChange();
+      };
+      cb.onchange = onDraftChange;
+
+      list.appendChild(row);
+    });
+
+    $('#msCount').textContent = `${state.centersDraft.length}/${MAX_PICK}`;
+  }
+
+  function onDraftChange(){
+    const checked = [...$('#msListCenters').querySelectorAll('input[type="checkbox"]:checked')].map(x=>x.value);
+
+    if (checked.length > MAX_PICK){
+      toast(`Chỉ chọn tối đa ${MAX_PICK} Trung Tâm.`);
+      const allChecked = [...$('#msListCenters').querySelectorAll('input[type="checkbox"]:checked')];
+      allChecked.slice(MAX_PICK).forEach(cb=>cb.checked=false);
+    }
+
+    state.centersDraft = [...$('#msListCenters').querySelectorAll('input[type="checkbox"]:checked')].map(x=>x.value);
+    $('#msCount').textContent = `${state.centersDraft.length}/${MAX_PICK}`;
+    updateCentersBtn(true);
+  }
+
+  function updateCentersBtn(isDraft=false){
+    const arr = isDraft ? state.centersDraft : state.centersPicked;
+    $('#msBtnMeta').textContent = `${arr.length}/${MAX_PICK}`;
+
+    if (!arr.length){
+      $('#msBtnText').textContent = 'Chọn Trung Tâm';
+      return;
+    }
+    const show = arr.slice(0,2).join(', ');
+    const more = arr.length > 2 ? ` +${arr.length-2}` : '';
+    $('#msBtnText').textContent = `${show}${more}`;
+  }
+
+  function openCentersPanel(){
+    state.centersDraft = state.centersPicked.slice();
+    buildCentersMultiSelect();
+    updateCentersBtn(true);
+    $('#msPanelCenters').style.display = 'block';
+  }
+  function closeCentersPanel(){ $('#msPanelCenters').style.display = 'none'; }
+
+  $('#msBtnCenters').addEventListener('click', ()=>{
+    const p = $('#msPanelCenters');
+    const open = p.style.display === 'block';
+    if (open) closeCentersPanel(); else openCentersPanel();
+  });
+  document.addEventListener('click', (e)=>{
+    const wrap = $('#msCenters');
+    if (!wrap.contains(e.target)) closeCentersPanel();
+  });
+  $('#msClearAll').addEventListener('click', ()=>{
+    state.centersDraft = [];
+    buildCentersMultiSelect();
+    updateCentersBtn(true);
+  });
+  $('#msPickAll').addEventListener('click', ()=>{
+    state.centersDraft = state.centersAll.slice(0, Math.min(MAX_PICK, state.centersAll.length));
+    buildCentersMultiSelect();
+    updateCentersBtn(true);
+  });
+  $('#msApply').addEventListener('click', async ()=>{
+    if (!state.centersDraft.length){
+      toast('Vui lòng chọn ít nhất 1 Trung Tâm.');
+      return;
+    }
+    state.centersPicked = state.centersDraft.slice(0, MAX_PICK);
+    updateCentersBtn(false);
+    closeCentersPanel();
+    state.sort = { key:'center', dir:'asc' };
+    await loadTableData();
+  });
+
+  async function loadTableData(){
+    if (!state.perm) return;
+    if (!state.centersPicked.length) return renderEmpty('Chưa chọn Trung Tâm.');
+
+    loading(true);
+    const res = await gsCall('getTableData', { email: state.email, centers: state.centersPicked });
+    loading(false);
+
+    if (!res.ok){
+      toast(res.message || 'Không tải được dữ liệu');
+      renderEmpty(res.message || 'Không có dữ liệu.');
+      return;
+    }
+
+    state.tableData = res;
+    state.token = res.token || state.token || '0';
+
+    rebuildCourseFilter();
+
+    renderTable();
+    renderOverallKPI();
+  }
+
+  function renderEmpty(msg){
+    $('#thead').innerHTML = '<tr><th class="freeze0 w0">Trạng thái</th></tr>';
+    $('#tbody').innerHTML = `<tr><td class="freeze0 w0">${msg || 'Không có dữ liệu'}</td></tr>`;
+    $('#kpiOverall').innerHTML = '<b>0%</b> — Chưa đạt';
+  }
+
+  function rebuildCourseFilter(){
+    const sel = $('#courseFilter');
+    const cur = state.filterCourse || '__ALL__';
+    const courses = (state.tableData && state.tableData.requiredCourses) ? state.tableData.requiredCourses.slice() : [];
+
+    sel.innerHTML = '';
+    const op0 = document.createElement('option');
+    op0.value = '__ALL__';
+    op0.textContent = 'Khóa đào tạo: Tất cả';
+    sel.appendChild(op0);
+
+    courses.forEach(c=>{
+      const op = document.createElement('option');
+      op.value = c;
+      op.textContent = 'Khóa đào tạo: ' + c;
+      sel.appendChild(op);
+    });
+
+    if (cur !== '__ALL__' && courses.includes(cur)) sel.value = cur;
+    else sel.value = '__ALL__';
+
+    state.filterCourse = sel.value;
+  }
+
+  function getCell(center, code, course){
+    const key = `${center}|${code}|${course}`;
+    const raw = (state.tableData && state.tableData.cellMap && state.tableData.cellMap[key]) ? state.tableData.cellMap[key] : null;
+    if (!raw) return { bestScore:'', reg:false, regDate:'', regTime:'', rowIndex:null, bestDate:'', bestTime:'' };
+
+    const hasBest = raw.bestScore !== '' && !isNaN(Number(raw.bestScore));
+    return {
+      bestScore: hasBest ? raw.bestScore : '',
+      bestDate: hasBest ? (raw.bestDate || '') : '',
+      bestTime: hasBest ? (raw.bestTime || '') : '',
+      rowIndex: hasBest ? raw.bestRowIndex : (raw.reg ? raw.regRowIndex : null),
+      reg: (!hasBest && raw.reg),
+      regDate: (!hasBest && raw.reg) ? (raw.regDate || '') : '',
+      regTime: (!hasBest && raw.reg) ? (raw.regTime || '') : ''
+    };
+  }
+
+  function getEval(center, code){
+    const k = `${center}|${code}`;
+    return (state.tableData && state.tableData.evalMap && state.tableData.evalMap[k])
+      ? state.tableData.evalMap[k]
+      : { passCount:0, totalCount:0, pct:0, label:'Chưa đạt' };
+  }
+
+  function renderOverallKPI(){
+    const o = state.tableData.overall || { pct:0, label:'Chưa đạt' };
+    $('#kpiOverall').innerHTML = `<b>${o.pct || 0}%</b> — ${o.label || ''}`;
+  }
+
+  function evalPillHTML(e){
+    const cls = kpiClass(e.pct);
+    const label = kpiLabel(e.pct);
+    return `<span class="evalPill ${cls}">${e.passCount}/${e.totalCount} • ${e.pct}% • ${label}</span>`;
+  }
+
+  function getSortValue(emp, key){
+    if (key === 'center') return emp.center || '';
+    if (key === 'code') return emp.code || '';
+    if (key === 'name') return emp.name || '';
+    if (key === 'gender') return emp.gender || '';
+    if (key === 'position') return emp.position || '';
+    if (key === 'joinDate') return emp.joinDate || '';
+    if (key === 'eval'){
+      const ev = getEval(emp.center, emp.code);
+      return Number(ev.pct) || 0;
+    }
+    if (key.startsWith('course::')){
+      const course = key.split('course::')[1];
+      const cell = getCell(emp.center, emp.code, course);
+      if (cell.bestScore !== '' && !isNaN(Number(cell.bestScore))) return Number(cell.bestScore);
+      if (cell.reg) return -1;
+      return '';
+    }
+    return '';
+  }
+
+  function getSortedEmployees(list){
+    const key = state.sort.key;
+    const dir = state.sort.dir;
+    const arr = [...list];
+    if (!key) return arr;
+
+    arr.sort((a,b)=>{
+      const va = getSortValue(a, key);
+      const vb = getSortValue(b, key);
+      const c = compareValues(va, vb, dir);
+      if (c !== 0) return c;
+      const t1 = compareValues(a.center || '', b.center || '', 'asc');
+      if (t1 !== 0) return t1;
+      return compareValues(a.code || '', b.code || '', 'asc');
+    });
+    return arr;
+  }
+
+  function toggleSort(key){
+    if (state.sort.key === key){
+      state.sort.dir = (state.sort.dir === 'asc') ? 'desc' : 'asc';
+    } else {
+      state.sort.key = key;
+      state.sort.dir = 'asc';
+    }
+    renderTable();
+  }
+
+  function applyRowFilters(emp){
+    const ev = getEval(emp.center, emp.code);
+    if (state.filterPass === 'PASS' && !(Number(ev.pct) >= state.cfg.KPI_PASS)) return false;
+    if (state.filterPass === 'FAIL' && !(Number(ev.pct) < state.cfg.KPI_PASS)) return false;
+
+    if (state.filterCourse !== '__ALL__'){
+      const req = (state.tableData.requiredByCenter[emp.center] || []);
+      if (!req.includes(state.filterCourse)) return false;
+    }
+    return true;
+  }
+
+  function getCourseColumnsToShow(requiredCourses){
+    if (state.filterCourse === '__ALL__') return requiredCourses;
+    return requiredCourses.includes(state.filterCourse) ? [state.filterCourse] : [];
+  }
+
+  function buildHeader(requiredCourses){
+    const cols = [
+      { t:'Trung Tâm', key:'center', cls:'freeze0 w0' },
+      { t:'MCC', key:'code', cls:'freeze1 w1' },
+      { t:'Tên', key:'name', cls:'freeze2 w2' },
+      { t:'Giới tính', key:'gender', cls:'freeze3 w3' },
+      { t:'Chức vụ', key:'position', cls:'freeze4 w4' },
+      { t:'Ngày gia nhập', key:'joinDate', cls:'freeze5 w5' },
+      { t:'Tổng đánh giá', key:'eval', cls:'freeze6 w6' },
+    ];
+    requiredCourses.forEach(course=> cols.push({ t: course, key:'course::' + course, cls:'' }));
+
+    const tr = document.createElement('tr');
+    cols.forEach(c=>{
+      const th=document.createElement('th');
+      th.className = (c.cls ? c.cls + ' ' : '') + 'sortable';
+      th.dataset.key = c.key;
+      th.onclick = ()=>toggleSort(c.key);
+
+      const label = document.createElement('span');
+      label.textContent = c.t;
+
+      const icon = document.createElement('span');
+      icon.className = 'sortIcon';
+      icon.textContent = (state.sort.key === c.key) ? (state.sort.dir === 'asc' ? '▲' : '▼') : '';
+
+      th.appendChild(label);
+      th.appendChild(icon);
+      if (state.sort.key === c.key) th.classList.add('sorted');
+
+      tr.appendChild(th);
+    });
+
+    $('#thead').innerHTML='';
+    $('#thead').appendChild(tr);
+  }
+
+  function renderTable(){
+    const res = state.tableData;
+    if (!res) return renderEmpty('Không có dữ liệu');
+
+    const requiredCoursesAll = res.requiredCourses || [];
+    const requiredCourses = getCourseColumnsToShow(requiredCoursesAll);
+    buildHeader(requiredCourses);
+
+    const tb = $('#tbody');
+    tb.innerHTML='';
+
+    let employees = (res.employees || []).filter(applyRowFilters);
+    employees = getSortedEmployees(employees);
+
+    const titleCenter = `${state.centersPicked.length} Trung Tâm`;
+    $('#tableTitle').textContent = `Danh sách nhân sự — ${titleCenter} (${employees.length})`;
+
+    employees.forEach(emp=>{
+      const tr = document.createElement('tr');
+      if (emp.warn) tr.classList.add('warnRow');
+
+      const tdC = document.createElement('td');
+      tdC.textContent = emp.center || '';
+      tdC.className = 'freeze0 w0';
+      tr.appendChild(tdC);
+
+      const tdM = document.createElement('td');
+      tdM.textContent = emp.code;
+      tdM.className = 'freeze1 w1';
+      tr.appendChild(tdM);
+
+      const tdN = document.createElement('td');
+      tdN.textContent = emp.name;
+      tdN.className = 'freeze2 w2 nameCell';
+      tdN.title = 'Double click để đăng ký đào tạo';
+      tdN.ondblclick = ()=>openRegister(emp);
+      tr.appendChild(tdN);
+
+      const tdG = document.createElement('td');
+      tdG.textContent = emp.gender || '';
+      tdG.className = 'freeze3 w3';
+      tr.appendChild(tdG);
+
+      const tdP = document.createElement('td');
+      tdP.textContent = emp.position || '';
+      tdP.className = 'freeze4 w4';
+      tr.appendChild(tdP);
+
+      const tdJ = document.createElement('td');
+      tdJ.textContent = emp.joinDate || '';
+      tdJ.className = 'freeze5 w5';
+      tr.appendChild(tdJ);
+
+      const ev = getEval(emp.center, emp.code);
+      const tdE = document.createElement('td');
+      tdE.className = 'freeze6 w6';
+      tdE.innerHTML = evalPillHTML(ev);
+      tr.appendChild(tdE);
+
+      requiredCourses.forEach(course=>{
+        const td = document.createElement('td');
+        const cell = getCell(emp.center, emp.code, course);
+
+        const reqList = res.requiredByCenter[emp.center] || [];
+        const isRequiredForEmp = reqList.includes(course);
+        if (!isRequiredForEmp){
+          td.textContent = '—';
+          td.style.color = 'var(--muted)';
+          tr.appendChild(td);
+          return;
+        }
+
+        if (cell.bestScore === '' && cell.reg){
+          const mark=document.createElement('span');
+          mark.className='regMark';
+          mark.textContent='✓';
+          const timeLine = cell.regTime ? ` ${cell.regTime}` : '';
+          mark.title=`Đã đăng ký lịch đào tạo vào: ${cell.regDate || '—'}${timeLine} (chưa có điểm)`;
+          mark.onclick=()=>toast(`Đã đăng ký: ${course}\nNgày: ${cell.regDate || '—'}${timeLine}\nTrung tâm: ${emp.center}`);
+          td.appendChild(mark);
+
+          td.ondblclick=()=>showLatest(cell);
+        } else {
+          const s = cell.bestScore;
+          const sp=document.createElement('span');
+          sp.className='score ' + (s === '' ? 'empty' : (Number(s) < state.cfg.SCORE_PASS ? 'bad' : 'ok'));
+          sp.textContent = (s === '' ? '—' : s);
+          const timeLine = cell.bestTime ? ` • ${cell.bestTime}` : '';
+          sp.title = `Điểm CAO NHẤT • Ngày: ${cell.bestDate || '—'}${timeLine}`;
+          sp.ondblclick = ()=>showLatest(cell);
+          td.appendChild(sp);
+        }
+
+        tr.appendChild(td);
+      });
+
+      tb.appendChild(tr);
+    });
+  }
+
+  async function showLatest(cell){
+    if (!cell.rowIndex) return toast('Chưa có lần tham gia.');
+    const res = await gsCall('getLatestTrainingInfo', { email: state.email, rowIndex: cell.rowIndex });
+    if (res && res.ok){
+      const timeLine = res.latestTime ? ` ${res.latestTime}` : '';
+      toast(`Thông tin dòng đang hiển thị:\nNgày: ${res.latestDate || '—'}${timeLine}\nĐiểm: ${res.latestScore === '' ? 'Chưa có' : res.latestScore}`);
+    }
+  }
+
+  async function startTokenWatcher(){
+    clearInterval(state.tokenTimer);
+    state.tokenTimer = setInterval(async ()=>{
+      try{
+        if (state.loadingNow || document.hidden) return;
+        if (!state.perm) return;
+
+        const r = await gsCall('getChangeToken');
+        if (!r || !r.ok) return;
+
+        if (String(r.token) !== String(state.token)){
+          state.token = String(r.token);
+          await loadTableData();
+        }
+      }catch(e){}
+    }, 20000);
+  }
+
+  /* Register */
+  function openRegister(emp){
+    state.regEmp = emp;
+    $('#regEmpInfo').textContent = `${emp.center} • ${emp.code} • ${emp.name} • Email: ${emp.empEmail || '—'} • Ngày gia nhập: ${emp.joinDate || '—'}`;
+
+    const req = new Set((state.tableData.requiredByCenter[emp.center] || []));
+    const courseList = [...new Set(state.dayOptions.filter(x=>req.has(x.course)).map(x=>x.course))].sort();
+
+    const selCourse = $('#regCourse');
+    selCourse.innerHTML='';
+    courseList.forEach(c=>{
+      const op=document.createElement('option');
+      op.value=c; op.textContent=c;
+      selCourse.appendChild(op);
+    });
+
+    selCourse.onchange = ()=>refreshRegDates();
+    refreshRegDates();
+    $('#registerMask').style.display='flex';
+  }
+
+  function refreshRegDates(){
+    const emp = state.regEmp;
+    const course = $('#regCourse').value;
+    if (!emp || !course) return;
+
+    const req = new Set((state.tableData.requiredByCenter[emp.center] || []));
+    const opts = state.dayOptions.filter(x => req.has(x.course) && x.course === course);
+
+    const dates = [...new Map(opts.map(o=>[o.dateISO, o.date])).entries()]
+      .sort((a,b)=> (a[0] < b[0] ? -1 : 1));
+
+    const selDate = $('#regDate');
+    selDate.innerHTML='';
+    dates.forEach(([iso, disp])=>{
+      const op=document.createElement('option');
+      op.value = iso;
+      op.textContent = disp;
+      selDate.appendChild(op);
+    });
+
+    selDate.onchange = ()=>refreshRegTimesAndLink();
+    refreshRegTimesAndLink();
+  }
+
+  function refreshRegTimesAndLink(){
+    const emp = state.regEmp;
+    const course = $('#regCourse').value;
+    const dateISO = $('#regDate').value;
+    if (!emp || !course || !dateISO) return;
+
+    const opts = state.dayOptions.filter(x => x.course === course && x.dateISO === dateISO);
+
+    const times = [...new Set(opts.map(o=>o.time||'').filter(Boolean))];
+    const selTime = $('#regTime');
+    selTime.innerHTML='';
+    times.forEach(t=>{
+      const op=document.createElement('option');
+      op.value=t; op.textContent=t;
+      selTime.appendChild(op);
+    });
+
+    selTime.onchange = ()=>fillLinkFromSelection();
+    fillLinkFromSelection();
+  }
+
+  function fillLinkFromSelection(){
+    const course = $('#regCourse').value;
+    const dateISO = $('#regDate').value;
+    const time = $('#regTime').value;
+
+    const match = state.dayOptions.find(x => x.course === course && x.dateISO === dateISO && x.time === time);
+    $('#regLink').value = match ? (match.link || '') : '';
+  }
+
+  function closeRegister(){
+    $('#registerMask').style.display='none';
+    state.regEmp = null;
+  }
+
+  async function saveRegister(){
+    const emp = state.regEmp;
+    if (!emp) return;
+
+    const course = $('#regCourse').value;
+    const trainDateISO = $('#regDate').value;
+    const trainTime = $('#regTime').value;
+    const link = ($('#regLink').value || '').trim();
+
+    if (!trainDateISO || !trainTime || !course) return toast('Vui lòng chọn Khóa, Ngày và Thời gian.');
+
+    loading(true);
+    const res = await gsCall('registerTraining', {
+      email: state.email,
+      center: emp.center,
+      code: emp.code,
+      name: emp.name,
+      joinDate: emp.joinDate,
+      trainDateISO,
+      trainTime,
+      course,
+      link,
+      empEmail: emp.empEmail
+    });
+    loading(false);
+
+    if (!res.ok) return toast(res.message || 'Đăng ký thất bại');
+
+    toast(res.mail === 'sent' ? 'Đã đăng ký & đã gửi email.' : 'Đã đăng ký.');
+    closeRegister();
+    await loadTableData();
+  }
+
+  /* =========================
+     DASHBOARD
+     ========================= */
+  function openDash(){ $('#dashMask').style.display='flex'; }
+  function closeDash(){ $('#dashMask').style.display='none'; }
+
+  function pctPillHTML(pct,label){
+    const cls = kpiClass(pct);
+    return `<span class="pillPct ${cls}">${pct}% • ${label}</span>`;
+  }
+
+  async function loadDashboard(){
+    if (!state.email) await ensureEmail();
+    loading(true);
+    const res = await gsCall('getDashboardData', {
+      email: state.email,
+      course: state.dashFilterCourse,
+      pass: state.dashFilterPass
+    });
+    loading(false);
+
+    if (!res || !res.ok){
+      toast((res && res.message) ? res.message : 'Không tải Dashboard');
+      return;
+    }
+
+    if (Array.isArray(res.coursesAll)){
+      state.dashCourses = res.coursesAll.slice();
+      rebuildDashCourseFilter();
+    }
+
+    if (res.filter){
+      if (res.filter.course) state.dashFilterCourse = res.filter.course;
+      if (res.filter.pass) state.dashFilterPass = res.filter.pass;
+    }
+
+    $('#dashCourseFilter').value = state.dashFilterCourse || '__ALL__';
+    $('#dashPassFilter').value = state.dashFilterPass || '__ALL__';
+
+    const o = res.overall || { pct:0, label:'Chưa đạt', pass:0, need:0 };
+    $('#dashOverallBox').innerHTML = `<b>${o.pct || 0}%</b> — ${o.label || ''}`;
+    $('#dashOverallMeta').textContent = `Tổng hệ thống: ${o.pass || 0}/${o.need || 0}`;
+
+    const tb = $('#dashTbody');
+    tb.innerHTML = '';
+    (res.centers || []).forEach(r=>{
+      const tr = document.createElement('tr');
+      tr.className = 'dashRow';
+
+      const td1 = document.createElement('td');
+      td1.textContent = r.center || '';
+      tr.appendChild(td1);
+
+      const td2 = document.createElement('td');
+      td2.innerHTML = pctPillHTML(r.pct || 0, r.label || '');
+      tr.appendChild(td2);
+
+      const td3 = document.createElement('td');
+      td3.textContent = `${r.pass || 0}/${r.need || 0}`;
+      tr.appendChild(td3);
+
+      tb.appendChild(tr);
+    });
+
+    openDash();
+  }
+
+  /* EVENTS */
+  $('#reloadBtn').addEventListener('click', loadTableData);
+  $('#courseFilter').addEventListener('change', ()=>{ state.filterCourse = $('#courseFilter').value; renderTable(); });
+  $('#passFilter').addEventListener('change', ()=>{ state.filterPass = $('#passFilter').value; renderTable(); });
+
+  $('#dashCourseFilter').addEventListener('change', async ()=>{
+    state.dashFilterCourse = $('#dashCourseFilter').value;
+    await loadDashboard();
+  });
+  $('#dashPassFilter').addEventListener('change', async ()=>{
+    state.dashFilterPass = $('#dashPassFilter').value;
+    await loadDashboard();
+  });
+
+  $('#closeRegister').addEventListener('click', closeRegister);
+  $('#cancelRegister').addEventListener('click', closeRegister);
+  $('#saveRegister').addEventListener('click', saveRegister);
+  $('#registerMask').addEventListener('click', (e)=>{ if (e.target.id==='registerMask') closeRegister(); });
+
+  $('#dashboardBtn').addEventListener('click', loadDashboard);
+  $('#closeDash').addEventListener('click', closeDash);
+  $('#closeDash2').addEventListener('click', closeDash);
+  $('#refreshDash').addEventListener('click', loadDashboard);
+  $('#dashMask').addEventListener('click', (e)=>{ if (e.target.id==='dashMask') closeDash(); });
+
+  document.addEventListener('keydown', (e)=>{
+    if ($('#registerMask').style.display === 'flex' && e.key === 'Escape') closeRegister();
+    if ($('#dashMask').style.display === 'flex' && e.key === 'Escape') closeDash();
+  });
+
+  (async function init(){
+    const ok = await loadBootstrapOnce();
+    if (ok){
+      await loadTableData();
+      await startTokenWatcher();
+    }
+  })();
+</script>
+</body>
+</html>
