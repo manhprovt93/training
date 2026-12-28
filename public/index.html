@@ -771,7 +771,7 @@
 
     if (!res.ok){
       $('#pillRole').textContent = 'Quyền: Không truy cập';
-      renderEmpty('Không có quyền hoặc email chưa được phân quyền.');
+      renderEmpty(res.message || 'Email ' + state.email + ' chưa có trong sheet Phân Quyền.');
       if (res.message) toast(res.message);
       return false;
     }
