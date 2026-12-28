@@ -396,6 +396,36 @@
     .pillPct.good{ color: var(--ok); border-color: rgba(22,163,74,.25); background: rgba(22,163,74,.06) }
     .pillPct.pass{ color: #0f172a; border-color: rgba(15,23,42,.12); background: rgba(15,23,42,.04) }
     .pillPct.bad{ color: var(--bad); border-color: rgba(239,68,68,.25); background: rgba(239,68,68,.06) }
+
+    /* ===== Gọn tiêu đề, bảng chiếm hết màn hình ===== */
+    .wrap{width:98%; margin:0 auto; padding:8px 0; height:100vh; height:100dvh; display:flex; flex-direction:column;}
+    .topbar{position:relative; top:0; padding:6px 10px; gap:10px; border-radius:12px; flex:none;}
+    .brand{gap:10px; flex:none;}
+    .logoH{width:auto; height:32px;}
+    .title{font-size:14px; white-space:nowrap;}
+    .right{gap:6px; flex:1;}
+    .pill{padding:5px 8px; font-size:11px;}
+    select, .msBtn, .btn, .btnGhost{padding:6px 10px; border-radius:10px; font-size:12px;}
+    .right select{min-width:170px;}
+    .ms{min-width:230px;}
+    .msBtn span{font-size:12px;}
+    .barWrap{flex:none; margin-top:4px;}
+    .grid{margin-top:8px; flex:1; min-height:0; grid-template-rows:minmax(0,1fr);}
+    .card{display:flex; flex-direction:column; min-height:0; border-radius:12px;}
+    .cardHead{padding:6px 12px; align-items:center; flex:none;}
+    .kpiBox{padding:4px 8px; border-radius:10px;}
+    .tableWrap{flex:1; min-height:0; max-height:none;}
+    thead th{padding:8px 10px;}
+    tbody td{padding:6px 10px;}
+    .score{padding:4px 8px;}
+    .evalPill{padding:4px 9px;}
+    /* Màn hình nhỏ hoặc thấp: cuộn cả trang để bảng không bị ép */
+    @media (max-width:900px), (max-height:520px){
+      .wrap{height:auto; min-height:100vh;}
+      .topbar{flex-wrap:wrap;}
+      .grid{flex:none;}
+      .tableWrap{flex:none; height:75vh;}
+    }
   </style>
 </head>
 
